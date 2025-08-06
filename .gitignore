@@ -1,0 +1,100 @@
+# 模型檔案和權重
+checkpoints/
+*.pth
+*.pt
+*.bin
+*.safetensors
+*.ckpt
+*.model
+*.h5
+
+# 輸出檔案
+outputs/
+gen.wav
+*.wav
+*.mp3
+*.flac
+
+# 暫存和快取檔案
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.cache/
+.pytest_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*.ipynb
+
+# 環境檔案
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# IDE 檔案
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 系統檔案
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# 日誌檔案
+*.log
+logs/
+
+# 臨時檔案
+tmp/
+temp/
+*.tmp
+*.temp
+
+# 用戶上傳的測試檔案
+test_data/
+prompts/
+user_uploads/
+
+# HuggingFace 快取
+.cache/
+huggingface_hub/
+
+# Conda 環境
+*.conda
+*.tar.bz2
+
+# 編譯檔案
+*.o
+*.a
+*.lib
+*.dll
+*.dylib
+*.exe
+
+# 資料集
+datasets/
+data/
+*.csv
+*.json
+*.jsonl
+*.txt
+
+# 實驗結果
+experiments/
+results/
+wandb/
+
+# 大型檔案標記
+*.large
