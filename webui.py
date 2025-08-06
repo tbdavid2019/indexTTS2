@@ -130,9 +130,6 @@ def gen_single(prompt, text):
             file_size = os.path.getsize(output_path)
             print(f"檔案大小: {file_size} bytes")
             
-            # 檢測是否為 HTTPS 環境
-            import gradio as gr
-            
             # 方案1：對於 HTTPS，使用 base64 編碼音訊數據
             try:
                 import base64
@@ -188,6 +185,7 @@ def gen_single(prompt, text):
             gr.Error("音訊檔案生成失敗！")
             return gr.update(visible=False)
     except Exception as e:
+        print(f"生成錯誤: {e}")
         gr.Error(f"生成失敗：{str(e)}")
         return gr.update(visible=False)
 
