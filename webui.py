@@ -1,9 +1,9 @@
-import spaces
 import os
 import shutil
 import threading
 import time
 import sys
+import glob
 
 from huggingface_hub import snapshot_download
 
@@ -80,16 +80,23 @@ print("IndexTTS WebUI 準備就緒！模型將在首次使用時載入。")
 os.makedirs("outputs/tasks",exist_ok=True)
 os.makedirs("prompts",exist_ok=True)
 
-@spaces.GPU
 def infer(voice, text, output_path=None):
     tts_model = get_tts_model()  # 只在這裡才載入模型
     if not tts_model:
         raise Exception("Model not loaded")
+    
     if not output_path:
-        # 確保使用絕對路徑
-        output_dir = os.path.join(os.getcwd(), "outputs")
-        os.makedirs(output_dir, exist_ok=True)
-        output_path = os.path.join(output_dir, f"spk_{int(time.time())}.wav")
+        # 清理舊的音訊檔案（在根目錄）
+        old_files = glob.glob("generated_*.wav")
+        for old_file in old_files:
+            try:
+                os.remove(old_file)
+                print(f"已刪除舊檔案: {old_file}")
+            except Exception as e:
+                print(f"刪除舊檔案失敗: {e}")
+        
+        # 生成新的檔案名（在根目錄）
+        output_path = f"generated_{int(time.time())}.wav"
     
     print(f"開始生成音訊，輸出路徑: {output_path}")
     tts_model.infer(voice, text, output_path)
@@ -126,64 +133,16 @@ def gen_single(prompt, text):
         output_path = infer(prompt, text)
         print(f"生成的音訊檔案路徑: {output_path}")
         print(f"檔案是否存在: {os.path.exists(output_path)}")
+        
         if os.path.exists(output_path):
             file_size = os.path.getsize(output_path)
             print(f"檔案大小: {file_size} bytes")
-            
-            # 方案1：對於 HTTPS，使用 base64 編碼音訊數據
-            try:
-                import base64
-                
-                # 讀取檔案為二進制數據
-                with open(output_path, 'rb') as audio_file:
-                    audio_bytes = audio_file.read()
-                
-                # 將音訊檔案編碼為 base64
-                audio_b64 = base64.b64encode(audio_bytes).decode('utf-8')
-                audio_url = f"data:audio/wav;base64,{audio_b64}"
-                
-                print(f"使用 base64 編碼，數據長度: {len(audio_b64)}")
-                gr.Info("語音生成完成！")
-                return gr.update(value=audio_url, visible=True)
-                
-            except Exception as e:
-                print(f"base64 編碼失敗，嘗試音訊數據方案: {e}")
-                
-                # 方案2：直接傳遞音訊數據給 Gradio
-                try:
-                    import librosa
-                    audio_data, sr = librosa.load(output_path, sr=None)
-                    print(f"音訊數據形狀: {audio_data.shape}, 採樣率: {sr}")
-                    gr.Info("語音生成完成！")
-                    # 返回 (採樣率, 音訊數據) 元組給 Gradio
-                    return gr.update(value=(sr, audio_data), visible=True)
-                except Exception as e2:
-                    print(f"音訊數據方案失敗，使用檔案路徑: {e2}")
-                    
-                    # 方案3：將檔案複製到臨時目錄
-                    try:
-                        import tempfile
-                        import shutil
-                        
-                        # 創建臨時檔案
-                        with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as tmp_file:
-                            temp_path = tmp_file.name
-                        
-                        # 複製檔案到臨時位置
-                        shutil.copy2(output_path, temp_path)
-                        print(f"檔案複製到臨時位置: {temp_path}")
-                        
-                        gr.Info("語音生成完成！")
-                        return gr.update(value=temp_path, visible=True)
-                        
-                    except Exception as e3:
-                        print(f"所有方案都失敗: {e3}")
-                        # 最後備用方案：直接返回原始路徑
-                        gr.Info("語音生成完成！（如果無法播放，請檢查是否使用 HTTP 訪問）")
-                        return gr.update(value=output_path, visible=True)
+            gr.Info("語音生成完成！")
+            return gr.update(value=output_path, visible=True)
         else:
             gr.Error("音訊檔案生成失敗！")
             return gr.update(visible=False)
+            
     except Exception as e:
         print(f"生成錯誤: {e}")
         gr.Error(f"生成失敗：{str(e)}")
@@ -210,7 +169,7 @@ with gr.Blocks(title="IndexTTS - 語音合成系統") as demo:
         2. **輸入目標文字**：輸入您想要合成的文字內容（支援中英文混合）
         3. **生成語音**：點擊按鈕開始合成
         
-        💡 **小貼士**：
+        💡 **Tips**：
         - 首次使用需要載入模型，約需 1-3 分鐘
         - 後續使用會快很多！
         - 參考音訊品質越高，合成效果越好
@@ -245,7 +204,8 @@ with gr.Blocks(title="IndexTTS - 語音合成系統") as demo:
         with gr.Row():
             output_audio = gr.Audio(
                 label="🎵 生成結果 (生成完成後可在此播放和下載)", 
-                visible=False
+                type="filepath",
+                visible=True
             )
 
     prompt_audio.upload(update_prompt_audio,
@@ -271,4 +231,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

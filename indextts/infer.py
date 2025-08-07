@@ -1,4 +1,3 @@
-import spaces
 import os
 import re
 import sys
@@ -6,6 +5,7 @@ import torch
 import torchaudio
 import librosa
 import numpy as np
+import glob
 from omegaconf import OmegaConf
 import sentencepiece as spm
 
@@ -167,10 +167,7 @@ class IndexTTS:
         print(f"最終音訊形狀: {wav.shape}")
         print(f"保存到: {output_path}")
         
-        # 確保輸出目錄存在
-        os.makedirs(os.path.dirname(output_path), exist_ok=True)
-        
-        # 保存音訊檔案
+        # 保存音訊檔案（直接保存到指定路徑，不創建額外目錄）
         torchaudio.save(output_path, wav.type(torch.int16), 24000)
         
         # 驗證檔案是否成功保存
